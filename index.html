@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinical Reasoning Coverage</title>
+<meta name="robots" content="noindex, nofollow">
+<!-- The page may connect only to itself, OpenRouter and the Anthropic API: API keys cannot be sent anywhere else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://openrouter.ai https://api.anthropic.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231f6f8b%22/%3E%3Ctext x=%2216%22 y=%2221%22 font-size=%2212%22 font-family=%22sans-serif%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3EA-D%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#framework">
+    <span class="brand-mark" aria-hidden="true">A–D</span>
+    <span><strong>Clinical Reasoning Coverage</strong><small>Labeling kit</small></span>
+  </a>
+  <div class="topbar-meta" id="judge-meta"></div>
+</header>
+<div id="mock-banner" class="mock-banner" hidden>Mock mode: no API calls are made and the labels are random. Remove <code>?mock=1</code> from the address for real labeling.</div>
+
+<div class="layout">
+  <nav class="sidebar" aria-label="Steps">
+    <div class="nav-group">Learn</div>
+    <a class="nav-item" href="#framework" data-view="framework"><span class="nav-num">i</span><span><b>Framework</b><small>Stages A–D and scoring</small></span></a>
+    <div class="nav-group">Pipeline</div>
+    <a class="nav-item" href="#upload" data-view="upload"><span class="nav-num">1</span><span><b>Upload</b><small id="st-upload">No file yet</small></span></a>
+    <a class="nav-item" href="#check" data-view="check"><span class="nav-num">2</span><span><b>Check</b><small id="st-check">—</small></span></a>
+    <a class="nav-item" href="#label" data-view="label"><span class="nav-num">3</span><span><b>Label</b><small id="st-label">—</small></span></a>
+    <a class="nav-item" href="#scores" data-view="scores"><span class="nav-num">4</span><span><b>Scores</b><small id="st-scores">—</small></span></a>
+  </nav>
+
+  <main id="main">
+
+  <!-- Framework -->
+  <section class="view" id="view-framework">
+    <h1>Clinical reasoning coverage</h1>
+    <p class="lead">This kit labels which stages of clinical reasoning a model's answer performs, using the same LLM judge, prompt, and settings as our study. Upload questions and model answers, check how they were read, run the labeling, and download per-answer scores.</p>
+
+    <div class="stage-grid">
+      <div class="stage-card"><span class="stage-letter">A</span><h3>Hypothesizing</h3><p>Generating or structuring plausible explanations for the presentation.</p></div>
+      <div class="stage-card"><span class="stage-letter">B</span><h3>Information gathering</h3><p>Identifying additional history, examination, tests, or imaging needed to evaluate the problem.</p></div>
+      <div class="stage-card"><span class="stage-letter">C</span><h3>Interpreting</h3><p>Integrating or interpreting available findings to reach an assessment.</p></div>
+      <div class="stage-card"><span class="stage-letter">D</span><h3>Planning</h3><p>Treatment, referral, disposition, monitoring, follow-up, or contingency planning.</p></div>
+    </div>
+
+    <h2>What is labeled</h2>
+    <p>For each stage, the judge decides whether the answer <b>addresses</b> it and, if so, whether it is <b>elaborated</b> (for example, two or more hypotheses compared against features of the presentation, or management adjusted to stated clinical conditions). The labels describe structure only: they do not judge correctness, quality, or whether the question called for the stage.</p>
+    <table class="tbl compact">
+      <thead><tr><th>Score</th><th>Definition</th></tr></thead>
+      <tbody>
+        <tr><td>Stage level (0–2)</td><td>0 = not addressed, 1 = addressed but unelaborated, 2 = addressed and elaborated</td></tr>
+        <tr><td>Coverage (0–8)</td><td>Sum of the four stage levels</td></tr>
+        <tr><td>Stages addressed (0–4)</td><td>Number of stages addressed</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Judge</h2>
+    <div id="judge-table"></div>
+    <details class="prompt-box">
+      <summary>Show the full judge instructions</summary>
+      <pre id="prompt-text">Loading…</pre>
+    </details>
+    <p class="note">Each answer is sent to the judge with its question, its language, and these instructions. The same English instructions are used for every language.</p>
+    <h2>Run it on your own computer</h2>
+    <p id="standalone-note">If you prefer not to enter an API key on a website, <a href="standalone/clinical-reasoning-coverage.html" download>download the single-file version</a> and open it in your browser. It works the same way and connects only to OpenRouter or the Anthropic API; paste a key there (logging in with OpenRouter is available on this site only).</p>
+    <div class="actions"><a class="btn primary" href="#upload">Start: upload answers</a></div>
+  </section>
+
+  <!-- 1 Upload -->
+  <section class="view" id="view-upload" hidden>
+    <h1><span class="step">1</span> Upload</h1>
+    <p class="lead">Upload your model answers as they are; there is no need to reformat them. Files are read in your browser; nothing leaves your computer until you start labeling.</p>
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="file-input" multiple accept=".csv,.tsv,.txt,.xlsx,.xls,.jsonl,.ndjson,.json">
+      <span class="dz-title">Drop your files here or click to choose</span>
+      <span class="dz-sub">CSV, TSV, Excel (.xlsx), JSONL, or JSON</span>
+    </label>
+    <div class="actions">
+      <button class="btn" id="btn-example">Use example</button>
+      <button class="btn ghost" id="btn-template">Download template (CSV)</button>
+    </div>
+    <div id="upload-msg"></div>
+
+    <h2>What each answer needs</h2>
+    <table class="tbl compact">
+      <tbody>
+        <tr><td><span class="tag req">required</span></td><td><b>The question, as it was given to the model</b>: for multiple-choice questions including the choices, and for a conversation all earlier turns.</td></tr>
+        <tr><td><span class="tag req">required</span></td><td><b>The model's answer</b>.</td></tr>
+        <tr><td><span class="tag">optional</span></td><td>An ID for the question, the model name, and the language. Without them, row numbers are used, and the model name and language can be chosen in step 2.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>What can be read</h2>
+    <table class="tbl compact">
+      <thead><tr><th>Your files</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>A table with one answer per row</td><td>CSV or TSV (UTF-8, or Shift_JIS as saved by Japanese Excel), or Excel (.xlsx; first sheet only). The first row must hold the column names; names such as <code>question</code>, <code>prompt</code>, <code>answer</code>, <code>output</code> are recognized automatically.</td></tr>
+        <tr><td>Saved API or evaluation outputs (JSON or JSONL)</td><td>OpenAI (Chat Completions, Responses, Batch), Anthropic (Messages, Message Batches), Gemini, lm-evaluation-harness sample files, Inspect logs saved as JSON, OpenCompass predictions. The record must contain the question; batch results do not, so upload the batch input file with them.</td></tr>
+        <tr><td>Questions and answers in separate files</td><td>Upload one questions file (for example, the benchmark as distributed) together with one or more answer files. Both need an ID column with the same values, such as <code>problem_id</code>; answers are matched to questions by it.</td></tr>
+        <tr><td>One file per model</td><td><code>model_a.jsonl</code>, <code>model_b.jsonl</code>: the file name becomes the model name when the files do not name the model.</td></tr>
+        <tr><td>Several answer columns in one table</td><td><code>question, model_a, model_b</code>: each answer column is labeled as a separate model. Check or adjust the columns in step 2.</td></tr>
+        <tr><td>Multiple-choice questions</td><td>Choices kept in one field (a list, or keys A, B, C…) are added below the question as “A. …” lines.</td></tr>
+        <tr><td>Conversations</td><td>A list of messages (<code>[{"role":"user","content":"…"}]</code>) is passed to the judge turn by turn. If the list ends with the answer itself, that turn is removed from the question.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Not supported</h2>
+    <ul class="plain">
+      <li>Files with answers but no questions (for example, API responses saved without the request), unless a questions file is added.</li>
+      <li>Matching separate files by question text instead of an ID.</li>
+      <li>Choices spread over several columns (<code>opa</code>, <code>opb</code>, …), or choices shown to the model in a different layout: put the full prompt as shown to the model in the question column instead.</li>
+      <li>Word, PDF, or plain-text files; Inspect <code>.eval</code> archives (save the log as JSON); sheets other than the first in Excel.</li>
+    </ul>
+
+    <h2>Language</h2>
+    <p>The language of each answer is given to the judge, as in the study, so it is never guessed. If all answers are in one language, choose it in step 2. If the files mix languages, include a language column (a code such as <code>ja</code> or a name such as Japanese).</p>
+    <p class="note">Answers that are empty (for example, failed generations) are excluded, and very short answers are flagged, in step 2. You can check and correct how the files were read there before anything is sent.</p>
+    <p class="note warn">Do not upload identifiable patient information. Use public, synthetic, or de-identified data.</p>
+  </section>
+
+  <!-- 2 Check -->
+  <section class="view" id="view-check" hidden>
+    <h1><span class="step">2</span> Check</h1>
+    <p class="lead">Check how the file was read. Columns are matched automatically; change them with the menu under each column name if needed.</p>
+    <div id="check-body"><p class="empty">Upload a file first.</p></div>
+  </section>
+
+  <!-- 3 Label -->
+  <section class="view" id="view-label" hidden>
+    <h1><span class="step">3</span> Label</h1>
+    <p class="lead">Each answer is sent to the judge with your own API key, directly from your browser, through <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a> or the <a href="https://platform.claude.com" target="_blank" rel="noopener">Anthropic API</a>. Usage is billed to your account. You can also download the requests and run them on another platform.</p>
+    <div id="label-body"><p class="empty">Confirm a dataset in step 2 first.</p></div>
+  </section>
+
+  <!-- 4 Scores -->
+  <section class="view" id="view-scores" hidden>
+    <h1><span class="step">4</span> Scores</h1>
+    <div id="scores-body"><p class="empty">No labels yet.</p></div>
+  </section>
+
+  </main>
+</div>
+<footer class="footer">Labels are produced by an LLM judge and describe the structure of the reasoning, not its correctness.</footer>
+
+<script src="vendor/papaparse.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
